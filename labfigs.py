@@ -271,8 +271,8 @@ def points(ax, x, y, color=CRIMSON, **kw):
     return ax.scatter(x, y, s=22, facecolor=color, edgecolor=darker(color), lw=0.75, zorder=3, **kw)
 
 
-def data(ax, x, y, **kw):
-    return ax.plot(x, y, "o", color=TRUE, ms=2.5, zorder=3, **kw)
+def data(ax, x, y, color=TRUE, **kw):
+    return ax.plot(x, y, "o", color=color, ms=2.5, zorder=3, **kw)
 
 
 def trace(ax, x, y, **kw):
