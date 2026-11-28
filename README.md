@@ -78,7 +78,7 @@ The house layout: a posterior band, predictive draws, the truth and a forecast s
 
 ![Posterior and posterior predictive](examples/duffing_311.svg)
 
-The same figure played over training steps (`training.ipynb`). `lf.animate(fig, draw, frames)` redraws a static figure per frame; `lf.show` gives a player in the notebook and `lf.save` writes a GIF plus the last frame as SVG:
+The same figure played over training steps (`training.ipynb`). `lf.animate(fig, draw, frames)` redraws a static figure per frame; `lf.show` plays it in the notebook and `lf.save` writes a GIF, an MP4 and the last frame as SVG:
 
 ![Posterior settling during training](examples/training.gif)
 

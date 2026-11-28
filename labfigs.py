@@ -1,8 +1,10 @@
+import base64
 import json
 import os
 import re
 import shutil
 import sys
+import tempfile
 import warnings
 from enum import StrEnum
 from functools import partial
@@ -11,7 +13,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import seaborn as sns
-from matplotlib.animation import Animation, FuncAnimation
+from matplotlib.animation import Animation, FFMpegWriter, FuncAnimation
 from matplotlib.cm import ScalarMappable
 from matplotlib.collections import LineCollection, QuadMesh
 from matplotlib.container import ErrorbarContainer
@@ -605,8 +607,15 @@ def finish(fig, trim, name):
     check(fig, name)
 
 
-PLAYER_DPI = 80
-MOVING = {"gif": "pillow", "mp4": "ffmpeg", "webm": "ffmpeg"}
+FILM_DPI = 200
+MOVING = ("gif", "mp4")
+
+
+def film_writer(film, kind):
+    fps = 1000 / film.event_source.interval
+    if not FFMpegWriter.isAvailable():
+        return "pillow"
+    return FFMpegWriter(fps=fps, extra_args=None if kind == "gif" else ["-crf", "12", "-preset", "slow"])
 
 
 def animate(fig, draw, frames, fps=10, trim=True):
@@ -633,7 +642,12 @@ def show(fig, trim=True):
     """Frames the data, trims the spines, checks the layout, and puts the figure under the cell."""
     from IPython.display import HTML, display
     if isinstance(fig, Animation):
-        with plt.rc_context({"savefig.dpi": PLAYER_DPI}):
+        if FFMpegWriter.isAvailable():
+            with tempfile.TemporaryDirectory() as folder:
+                fig.save(Path(folder) / "film.mp4", writer=film_writer(fig, "mp4"), dpi=FILM_DPI)
+                video = base64.b64encode((Path(folder) / "film.mp4").read_bytes()).decode()
+            display(HTML(f'<video controls loop autoplay muted playsinline style="max-width:100%" src="data:video/mp4;base64,{video}"></video>'))
+        else:
             display(HTML(fig.to_jshtml(default_mode="loop")))
         return plt.close(fig.figure)
     finish(fig, trim, "this figure")
@@ -642,7 +656,7 @@ def show(fig, trim=True):
     plt.close(fig)
 
 
-def save(fig, path, trim=True, formats=None, dpi=100):
+def save(fig, path, trim=True, formats=None, dpi=FILM_DPI):
     """Writes the figure once per format: "svg", "pdf", "png" or any other type matplotlib knows."""
     film, fig = (fig, fig.figure) if isinstance(fig, Animation) else (None, fig)
     finish(fig, trim, Path(path).name)
@@ -650,7 +664,7 @@ def save(fig, path, trim=True, formats=None, dpi=100):
     written = [Path(path).with_suffix(f".{ext}") for ext in formats or (("gif",) if film else ("svg",))]
     for file in written:
         if film and file.suffix[1:] in MOVING:
-            film.save(file, writer=MOVING[file.suffix[1:]], dpi=dpi)
+            film.save(file, writer=film_writer(film, file.suffix[1:]), dpi=dpi)
             continue
         if film:
             film.rest()

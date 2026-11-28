@@ -261,7 +261,7 @@ lf.compare(ax, names, {"IFT": a, "Diffusion": b}, true=values)  # dodged interva
 lf.marks(ax, x, truth, label="True")      # short black bar at the true value of each x, over the intervals
 lf.tag(fig, "Case 3")                     # names the case top-left, when there is one figure per case
 lf.legend_above(axes[0])                  # one-row legend above the top panel
-film = lf.animate(fig, draw, frames)       # plays a figure over frames: draw(frame) redraws what moves, the rest stays; lf.show(film) gives a player, lf.save(film, NAME) a GIF
+film = lf.animate(fig, draw, frames)       # plays a figure over frames: draw(frame) redraws what moves, the rest stays; lf.show(film) plays it under the cell, lf.save(film, NAME) writes a GIF
 lf.legend_above(fig)                      # same, for a grid: labels deduplicated over all panels
 lf.legend_above(fig, ncols=2)             # five or more entries wrap onto two rows by themselves; ncols= overrides
 fig, axes = lf.cases(names, [ylabel_T, ylabel_k])  # one panel per case and quantity, axes[case, quantity]; sharey=True shares y per quantity
@@ -750,11 +750,11 @@ def draw_snapshot(k):                          # redrawn for every frame
 
 
 film = lf.animate(fig, draw_snapshot, FRAMES, fps=FRAMES_PER_SECOND)
-lf.show(film)                                  # player with a slider under the cell
+lf.show(film)                                  # sharp video with a scrub bar under the cell
 ```
 
 ```python
-lf.save(film, NAME, formats=FORMATS)           # ("gif", "svg"): the film and its last frame
+lf.save(film, NAME, formats=FORMATS)           # ("gif", "mp4", "svg"): the film twice and its last frame
 ```
 
 - Data: one array per quantity with the frame as its first axis (`draws[k]` is what a
@@ -766,8 +766,12 @@ lf.save(film, NAME, formats=FORMATS)           # ("gif", "svg"): the film and it
   and the spines are fitted once, to the last frame.
 - Settings: `FRAMES` (which snapshots, in order), `HOLD` (extra frames resting on the last
   one, `[*FRAMES, *[FRAMES[-1]] * HOLD]`), `FRAMES_PER_SECOND` (10 by default).
-  Aim for 3 to 6 seconds and 30 to 60 frames; the player stores every frame in the notebook.
-- Formats: `"gif"` (default for a film) and `"mp4"` (needs `ffmpeg`) are the film. `"svg"`,
+  Aim for 3 to 6 seconds and 30 to 60 frames; the video is stored in the notebook.
+- Quality: films render at 200 dpi (1300 px wide at text width), GIFs with one palette for
+  the whole film. `"mp4"` is the sharpest and smallest: use it for slides; the GIF is for a
+  README. Both need `ffmpeg`; without it the GIF falls back to a coarser writer and the
+  notebook to a frame player. Pass `dpi=` to `lf.save` for more.
+- Formats: `"gif"` (default for a film) and `"mp4"` are the film. `"svg"`,
   `"pdf"` and `"png"` save the last frame as a still, which is what goes in a paper.
   A film is the one output that is not vector; always save the SVG still with it.
 - The legend goes inside `draw` when the labelled artists are redrawn.
