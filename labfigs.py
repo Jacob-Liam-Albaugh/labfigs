@@ -5,11 +5,13 @@ import shutil
 import sys
 import warnings
 from enum import StrEnum
+from functools import partial
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
 import seaborn as sns
+from matplotlib.animation import Animation, FuncAnimation
 from matplotlib.cm import ScalarMappable
 from matplotlib.collections import LineCollection, QuadMesh
 from matplotlib.container import ErrorbarContainer
@@ -603,21 +605,55 @@ def finish(fig, trim, name):
     check(fig, name)
 
 
+PLAYER_DPI = 80
+MOVING = {"gif": "pillow", "mp4": "ffmpeg", "webm": "ffmpeg"}
+
+
+def animate(fig, draw, frames, fps=10, trim=True):
+    frames = list(frames)
+    fixed = {ax: set(ax.get_children()) for ax in fig.axes}
+
+    def step(frame):
+        for ax, kept in fixed.items():
+            for artist in set(ax.get_children()) - kept:
+                artist.remove()
+            ax.set_prop_cycle(None)
+        draw(frame)
+
+    step(frames[-1])
+    finish(fig, trim, "this animation")
+    for ax in fig.axes:
+        ax.autoscale(False)
+    film = FuncAnimation(fig, step, frames=frames, interval=1000 / fps)
+    film.figure, film.rest = fig, partial(step, frames[-1])
+    return film
+
+
 def show(fig, trim=True):
     """Frames the data, trims the spines, checks the layout, and puts the figure under the cell."""
-    from IPython.display import display
+    from IPython.display import HTML, display
+    if isinstance(fig, Animation):
+        with plt.rc_context({"savefig.dpi": PLAYER_DPI}):
+            display(HTML(fig.to_jshtml(default_mode="loop")))
+        return plt.close(fig.figure)
     finish(fig, trim, "this figure")
     display(fig)
     # keeps the notebook from showing the figure a second time when the cell ends
     plt.close(fig)
 
 
-def save(fig, path, trim=True, formats=("svg",)):
+def save(fig, path, trim=True, formats=None, dpi=100):
     """Writes the figure once per format: "svg", "pdf", "png" or any other type matplotlib knows."""
+    film, fig = (fig, fig.figure) if isinstance(fig, Animation) else (None, fig)
     finish(fig, trim, Path(path).name)
     Path(path).parent.mkdir(parents=True, exist_ok=True)
-    written = [Path(path).with_suffix(f".{ext}") for ext in formats]
+    written = [Path(path).with_suffix(f".{ext}") for ext in formats or (("gif",) if film else ("svg",))]
     for file in written:
+        if film and file.suffix[1:] in MOVING:
+            film.save(file, writer=MOVING[file.suffix[1:]], dpi=dpi)
+            continue
+        if film:
+            film.rest()
         fig.savefig(file)
     print("Saved", ", ".join(map(str, written)))
 

@@ -52,6 +52,8 @@ lf.save(fig, "out/first")                                 # out/first.svg
 lf.save(fig, "out/first", formats=("svg", "pdf", "png"))  # all three
 ```
 
+An animation is the same figure redrawn per frame: `film = lf.animate(fig, draw, frames)`, then `lf.show(film)` and `lf.save(film, "out/first")` for a GIF (`formats=("gif", "mp4", "svg")` adds a video and the last frame as a still).
+
 SVG is the default. Add `"pdf"` for LaTeX and `"png"` (300 dpi) for a place that cannot take a vector file. The rules:
 
 - Call `lf.use()` once, before any figure. Do not set fonts, sizes or `rcParams` yourself.
@@ -75,6 +77,10 @@ for notebook in examples/*.ipynb; do jupyter nbconvert --to notebook --execute -
 The house layout: a posterior band, predictive draws, the truth and a forecast split (`duffing_311.ipynb`). Remade with labfigs after Fig. 3.11 of [Hao's thesis](https://hammer.purdue.edu/articles/thesis/Information_Field_Theory_Approach_to_Uncertainty_Quantification_for_Differential_Equations_Theory_Algorithms_and_Applications/25665570):
 
 ![Posterior and posterior predictive](examples/duffing_311.svg)
+
+The same figure played over training steps (`training.ipynb`). `lf.animate(fig, draw, frames)` redraws a static figure per frame; `lf.show` gives a player in the notebook and `lf.save` writes a GIF plus the last frame as SVG:
+
+![Posterior settling during training](examples/training.gif)
 
 A 2D field in every ramp (`field.ipynb`):
 

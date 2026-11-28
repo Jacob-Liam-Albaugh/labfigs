@@ -30,7 +30,7 @@ plot elements that recur. Source lives at
    never on a kernel made just for the notebook. The first line under the title says which
    environment that is and how to choose it (see "Running").
 6. Figures are vector by default: `lf.save` writes SVG, plus a PDF or PNG when `FORMATS`
-   names them. Run the notebook and look at every figure
+   names them. The one exception is an animation, saved as a GIF next to an SVG of its last frame. Run the notebook and look at every figure
    before reporting it as done: `jupyter nbconvert --to notebook --execute --inplace name.ipynb`
    (which also stores each figure under its cell), then
    `rsvg-convert -w 1600 name.svg -o <scratch>/name.png` and open that preview.
@@ -43,6 +43,8 @@ plot elements that recur. Source lives at
    misspelt one fails at once. Colours come from `lf.Colour`. A notebook's own sets
    (methods, cases, layouts) are an `Enum` in its settings (`Method.IFT`). Never a bare
    number, a cycle code or one loose constant per choice. See "The notebook".
+10. An animation is a static figure played over frames, never new drawing code. Build the
+   still with the usual helpers, then hand it to `lf.animate`. See "Animations".
 
 ## The notebook
 
@@ -259,6 +261,7 @@ lf.compare(ax, names, {"IFT": a, "Diffusion": b}, true=values)  # dodged interva
 lf.marks(ax, x, truth, label="True")      # short black bar at the true value of each x, over the intervals
 lf.tag(fig, "Case 3")                     # names the case top-left, when there is one figure per case
 lf.legend_above(axes[0])                  # one-row legend above the top panel
+film = lf.animate(fig, draw, frames)       # plays a figure over frames: draw(frame) redraws what moves, the rest stays; lf.show(film) gives a player, lf.save(film, NAME) a GIF
 lf.legend_above(fig)                      # same, for a grid: labels deduplicated over all panels
 lf.legend_above(fig, ncols=2)             # five or more entries wrap onto two rows by themselves; ncols= overrides
 fig, axes = lf.cases(names, [ylabel_T, ylabel_k])  # one panel per case and quantity, axes[case, quantity]; sharey=True shares y per quantity
@@ -726,6 +729,52 @@ scatter with trend lines in the mono font, and a dark 3D surface in the sunset r
 `examples/defaults.ipynb` shows what needs no code: intervals straight from draws on a log
 axis with fitted ticks, `lf.compare` over cases, a case tag, a `%` label, a warning from `lf.show` and a save in all three file types.
 `examples/design_steps.ipynb` draws Churkin's eight steps from a default plot to a finished one.
+
+## Animations
+
+For a talk or a README: a figure that changes over training steps, time, or a swept
+parameter. The film is the static figure redrawn per frame, so the still and the film
+share every helper, colour and setting.
+
+```python
+fig, axes = lf.subplots(3, 1, aspect=0.24)
+for i, ax in enumerate(axes):                  # drawn once, stays for the whole film
+    lf.truth(ax, t, truth[i])
+    ax.set(xlim=X_LIMITS, ylim=Y_LIMITS, yticks=Y_TICKS, ylabel=SIGNALS[i])
+
+
+def draw_snapshot(k):                          # redrawn for every frame
+    for i, ax in enumerate(axes):
+        lf.posterior(ax, t, draws[k, i], STYLE, COLOUR, label="Posterior")
+    lf.legend_above(axes[0])
+
+
+film = lf.animate(fig, draw_snapshot, FRAMES, fps=FRAMES_PER_SECOND)
+lf.show(film)                                  # player with a slider under the cell
+```
+
+```python
+lf.save(film, NAME, formats=FORMATS)           # ("gif", "svg"): the film and its last frame
+```
+
+- Data: one array per quantity with the frame as its first axis (`draws[k]` is what a
+  still would take). Say so in the Data cell.
+- Before `lf.animate`: axes, labels, limits, ticks, and anything that never moves (truth,
+  split line, true-value markers). Inside `draw(frame)`: only what changes. `lf.animate`
+  removes what the last frame drew, so `draw` just draws.
+- Set the limits and ticks of every axis by hand. They are frozen for the film; the layout
+  and the spines are fitted once, to the last frame.
+- Settings: `FRAMES` (which snapshots, in order), `HOLD` (extra frames resting on the last
+  one, `[*FRAMES, *[FRAMES[-1]] * HOLD]`), `FRAMES_PER_SECOND` (10 by default).
+  Aim for 3 to 6 seconds and 30 to 60 frames; the player stores every frame in the notebook.
+- Formats: `"gif"` (default for a film) and `"mp4"` (needs `ffmpeg`) are the film. `"svg"`,
+  `"pdf"` and `"png"` save the last frame as a still, which is what goes in a paper.
+  A film is the one output that is not vector; always save the SVG still with it.
+- The legend goes inside `draw` when the labelled artists are redrawn.
+- Look at the first, a middle and the last frame of the GIF before reporting it as done.
+
+`examples/training.ipynb` is the worked example: the `duffing_311` figure settling onto
+the truth during training, with the parameter draws closing in on the true values.
 
 ## Not covered yet
 
