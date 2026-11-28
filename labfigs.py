@@ -370,7 +370,7 @@ def posterior(ax, x, samples, style=Style.BAND, color=CRIMSON, **kw):
     return paths(ax, x, samples, color=flat, gradient=style is Style.GRADIENT and color, **kw)
 
 
-def heatmap(ax, x, y, z, ramp="heat", center=None, label=None, **kw):
+def heatmap(ax, x, y, z, ramp="heat", center=None, label=None, bar=True, **kw):
     cmap = low_to_high(ramp)
     if center is not None:
         reach = np.nanmax(np.abs(z - center))
@@ -378,8 +378,20 @@ def heatmap(ax, x, y, z, ramp="heat", center=None, label=None, **kw):
         cmap = LinearSegmentedColormap.from_list(ramp, COMBOS[ramp]) if named else DIVERGING
         kw = {"vmin": center - reach, "vmax": center + reach, **kw}
     mesh = ax.pcolormesh(x, y, z, cmap=cmap, shading="auto", rasterized=True, **kw)
-    ax.figure.colorbar(mesh, ax=ax, label=label, pad=0.03).outline.set_visible(False)
+    if bar:
+        ax.figure.colorbar(mesh, ax=ax, label=label, pad=0.03).outline.set_visible(False)
     return mesh
+
+
+def heatmaps(axes, x, y, zs, ramp="heat", center=None, label=None, **kw):
+    axes = np.ravel(axes)
+    low, high = min(np.nanmin(z) for z in zs), max(np.nanmax(z) for z in zs)
+    if center is not None:
+        reach = max(np.nanmax(np.abs(z - center)) for z in zs)
+        low, high = center - reach, center + reach
+    meshes = [heatmap(ax, x, y, z, ramp, center, bar=False, **{"vmin": low, "vmax": high, **kw}) for ax, z in zip(axes, zs)]
+    axes[0].figure.colorbar(meshes[0], ax=list(axes), label=label, pad=0.03).outline.set_visible(False)
+    return meshes
 
 
 def surface(ax, x, y, z, ramp="heat", label=None, **kw):

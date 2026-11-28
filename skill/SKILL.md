@@ -274,6 +274,7 @@ for y, c in zip(curves, lf.ramp(len(curves), "heat")):  # ordered sweep, dark to
     ax.plot(x, y, color=c)
 lf.heatmap(ax, x, y, z, vmin=0, vmax=1)   # 2D field with its colourbar; z has shape (len(y), len(x))
 lf.heatmap(ax, x, y, error, center=0)     # signed field: teal below, white at 0, crimson above; ramp="vik" for another pair
+lf.heatmaps(axes, x, y, [z1, z2, z3])  # one field per axes on a shared scale with a single colourbar; center=0 for signed
 free = lf.region(ax, corners, lf.Colour.BLUE, label="No coordination")  # polygon outline; dashed=True for a thin dashed one
 lf.contours(ax, x, y, z, levels, colors, within=free)  # thin contour lines, clipped to a region
 lf.level_key(ax, labels, colors, "Limit:")  # row of boxed level values above the panel, one colour each
