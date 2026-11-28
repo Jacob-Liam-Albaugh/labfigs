@@ -638,13 +638,13 @@ def animate(fig, draw, frames, fps=10, trim=True):
     return film
 
 
-def show(fig, trim=True):
+def show(fig, trim=True, dpi=FILM_DPI):
     """Frames the data, trims the spines, checks the layout, and puts the figure under the cell."""
     from IPython.display import HTML, display
     if isinstance(fig, Animation):
         if FFMpegWriter.isAvailable():
             with tempfile.TemporaryDirectory() as folder:
-                fig.save(Path(folder) / "film.mp4", writer=film_writer(fig, "mp4"), dpi=FILM_DPI)
+                fig.save(Path(folder) / "film.mp4", writer=film_writer(fig, "mp4"), dpi=dpi)
                 video = base64.b64encode((Path(folder) / "film.mp4").read_bytes()).decode()
             display(HTML(f'<video controls loop autoplay muted playsinline style="max-width:100%" src="data:video/mp4;base64,{video}"></video>'))
         else:

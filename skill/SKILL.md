@@ -770,7 +770,8 @@ lf.save(film, NAME, formats=FORMATS)           # ("gif", "mp4", "svg"): the film
 - Quality: films render at 200 dpi (1300 px wide at text width), GIFs with one palette for
   the whole film. `"mp4"` is the sharpest and smallest: use it for slides; the GIF is for a
   README. Both need `ffmpeg`; without it the GIF falls back to a coarser writer and the
-  notebook to a frame player. Pass `dpi=` to `lf.save` for more.
+  notebook to a frame player. The setting `DOTS_PER_INCH`, passed as `dpi=` to both `lf.show` and
+  `lf.save`, changes it: 100 for a quick small draft, 300 for a large screen.
 - Formats: `"gif"` (default for a film) and `"mp4"` are the film. `"svg"`,
   `"pdf"` and `"png"` save the last frame as a still, which is what goes in a paper.
   A film is the one output that is not vector; always save the SVG still with it.

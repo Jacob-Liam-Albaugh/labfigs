@@ -52,7 +52,7 @@ lf.save(fig, "out/first")                                 # out/first.svg
 lf.save(fig, "out/first", formats=("svg", "pdf", "png"))  # all three
 ```
 
-An animation is the same figure redrawn per frame: `film = lf.animate(fig, draw, frames)`, then `lf.show(film)` and `lf.save(film, "out/first")` for a GIF (`formats=("gif", "mp4", "svg")` adds a video and the last frame as a still).
+An animation is the same figure redrawn per frame: `film = lf.animate(fig, draw, frames)`, then `lf.show(film)` and `lf.save(film, "out/first")` for a GIF (`formats=("gif", "mp4", "svg")` adds a video and the last frame as a still). Films render at 200 dpi, 1300 pixels across; pass `dpi=` to `lf.show` and `lf.save` to change the quality, for example `dpi=100` for a quick draft or `dpi=300` for a large screen.
 
 SVG is the default. Add `"pdf"` for LaTeX and `"png"` (300 dpi) for a place that cannot take a vector file. The rules:
 
