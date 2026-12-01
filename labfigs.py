@@ -409,7 +409,14 @@ def surface(ax, x, y, z, ramp="heat", label=None, **kw):
 
 
 def density(ax, samples, fill=False, **kw):
+    kw.setdefault("bw_method", _robust_bandwidth)
     return sns.kdeplot(x=np.asarray(samples), ax=ax, fill=fill, **kw)
+
+
+def _robust_bandwidth(kde):
+    x = kde.dataset.ravel()
+    spread = min(x.std(ddof=1), np.subtract(*np.quantile(x, [0.75, 0.25])) / 1.349)
+    return 0.9 * spread * x.size ** -0.2 / x.std(ddof=1)
 
 
 def shade(ax):
