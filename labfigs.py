@@ -279,8 +279,19 @@ def data(ax, x, y, color=TRUE, **kw):
     return ax.plot(x, y, "o", color=color, ms=2.5, zorder=3, **kw)
 
 
+DOT_SIZE = 1.6
+DOT_KEYS = {"mfc", "markerfacecolor", "mec", "markeredgecolor"}
+
+
+def darker_dots(line, kw):
+    if not DOT_KEYS & kw.keys():
+        dot = darker(line.get_color(), 0.75)
+        line.set(markerfacecolor=dot, markeredgecolor=dot)
+    return line
+
+
 def trace(ax, x, y, **kw):
-    return ax.plot(x, y, **{"marker": "o", "ms": 3, **kw})[0]
+    return darker_dots(ax.plot(x, y, **{"marker": "o", "ms": DOT_SIZE, **kw})[0], kw)
 
 
 def dodge(n, width=7):
@@ -294,13 +305,11 @@ def intervals(ax, x, *q, shift=0.0, connect=False, level=0.95, **kw):
     lo, mid, hi = spread(q, level)
     # shifts in points, so one dodge works on any axis, numeric or log
     drawn_before = sum(isinstance(c, ErrorbarContainer) for c in ax.containers)
-    style = {"ms": 1.6, "elinewidth": 1.2, "capsize": 2, "capthick": 1.2, "ls": INTERVAL_DASHES[drawn_before % len(INTERVAL_DASHES)], **kw}
+    style = {"ms": DOT_SIZE, "elinewidth": 1.2, "capsize": 2, "capthick": 0.8, "ls": INTERVAL_DASHES[drawn_before % len(INTERVAL_DASHES)], **kw}
     dashes = style.pop("ls")
     bars = ax.errorbar(x, mid, [mid - lo, hi - mid], fmt="o-" if connect else "o", **style)
     bars[2][0].set_linestyle(dashes)
-    if not {"mfc", "markerfacecolor", "mec", "markeredgecolor"} & kw.keys():
-        dot = darker(bars[0].get_color(), 0.75)
-        bars[0].set(markerfacecolor=dot, markeredgecolor=dot)
+    darker_dots(bars[0], kw)
     frame = Rectangle((0, 0), 1, 1, transform=offset_copy(ax.transAxes, ax.figure, x=shift, units="points"))
     for artist in (bars[0], *bars[1], *bars[2]):
         artist.set_transform(offset_copy(ax.transData, ax.figure, x=shift, units="points"))
