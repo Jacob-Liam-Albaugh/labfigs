@@ -1,4 +1,5 @@
 import base64
+import colorsys
 import json
 import os
 import re
@@ -174,6 +175,11 @@ def darker(color, by=0.7):
     return tuple(by * channel for channel in to_rgb(color))
 
 
+def deeper(color, step=0.06):
+    hue, lightness, saturation = colorsys.rgb_to_hls(*to_rgb(color))
+    return colorsys.hls_to_rgb(hue, max(lightness - step, 0), saturation)
+
+
 def low_to_high(ramp):
     cmap, dark, light = shades(ramp)
     return cmap if (dark > light) != is_dark() else cmap.reversed()
@@ -286,7 +292,7 @@ DOT_KEYS = {"mfc", "markerfacecolor", "mec", "markeredgecolor"}
 
 def darker_dots(line, kw):
     if not DOT_KEYS & kw.keys():
-        dot = darker(line.get_color(), 0.75)
+        dot = deeper(line.get_color())
         line.set(markerfacecolor=dot, markeredgecolor=dot)
     return line
 
