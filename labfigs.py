@@ -294,7 +294,7 @@ def intervals(ax, x, *q, shift=0.0, connect=False, level=0.95, **kw):
     lo, mid, hi = spread(q, level)
     # shifts in points, so one dodge works on any axis, numeric or log
     drawn_before = sum(isinstance(c, ErrorbarContainer) for c in ax.containers)
-    style = {"ms": 3, "elinewidth": 1.2, "capsize": 2, "capthick": 1.2, "ls": INTERVAL_DASHES[drawn_before % len(INTERVAL_DASHES)], **kw}
+    style = {"ms": 2.2, "elinewidth": 1.2, "capsize": 2, "capthick": 1.2, "ls": INTERVAL_DASHES[drawn_before % len(INTERVAL_DASHES)], **kw}
     dashes = style.pop("ls")
     bars = ax.errorbar(x, mid, [mid - lo, hi - mid], fmt="o-" if connect else "o", **style)
     bars[2][0].set_linestyle(dashes)
