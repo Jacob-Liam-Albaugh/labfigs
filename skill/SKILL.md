@@ -292,8 +292,10 @@ lf.notebook(draft, "figures/name")        # draft cells (# %% and # %% [markdown
 instead when the interval is already computed, and never call `lf.quantiles` just to unpack
 it. `lf.compare` takes draws of shape `(draws, cases)` per method, or a list of draws per
 case when the counts differ; `true=` is one value per case, or a single level. `lf.dodge(n)` gives the `shift` for each of `n` methods sharing an x position.
-Shifts are in points (5 pt apart; `lf.dodge(n, 8)` for more), so the same call works on a
-categorical, a numeric and a log axis. `intervals(connect=True)` joins the dots. `trace`
+Shifts are in points (7 pt apart; `lf.dodge(n, 10)` for more), so the same call works on a
+categorical, a numeric and a log axis. `intervals(connect=True)` joins the dots.
+Each bar has caps; the first method on a panel is solid, the second dashed, the third dotted,
+so methods read apart in grey print too. Override with `ls="-"`, `capsize=0` or `ms=`. `trace`
 takes any `ax.plot` option (`ls="--"`, `marker="s"`).
 
 Options: `band(level=0.95, color=, alpha=)`, `paths(color=, alpha=, draws=, lw=, level=None, gradient=False | True | colour | ramp name)`,
