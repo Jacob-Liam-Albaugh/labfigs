@@ -280,6 +280,7 @@ def data(ax, x, y, color=TRUE, **kw):
 
 
 DOT_SIZE = 1.6
+TRACE_DOT_SIZE = 2.6
 DOT_KEYS = {"mfc", "markerfacecolor", "mec", "markeredgecolor"}
 
 
@@ -291,7 +292,7 @@ def darker_dots(line, kw):
 
 
 def trace(ax, x, y, **kw):
-    return darker_dots(ax.plot(x, y, **{"marker": "o", "ms": DOT_SIZE, **kw})[0], kw)
+    return darker_dots(ax.plot(x, y, **{"marker": "o", "ms": TRACE_DOT_SIZE, **kw})[0], kw)
 
 
 def dodge(n, width=7):
@@ -492,7 +493,7 @@ def legend_above(target, gap=0.18, ncols=None, **kw):
     axes = target.axes if isinstance(target, Figure) else [target]
     unique = {label: h for ax in axes for h, label in zip(*ax.get_legend_handles_labels())}
     handles = [
-        Line2D([], [], color=h.get_color(), ls=h.get_linestyle(), marker=h.get_marker(), ms=h.get_markersize())
+        Line2D([], [], color=h.get_color(), ls=h.get_linestyle(), marker=h.get_marker(), ms=h.get_markersize(), mfc=h.get_markerfacecolor(), mec=h.get_markeredgecolor())
         if isinstance(h, Line2D) else h
         for h in unique.values()
     ]
