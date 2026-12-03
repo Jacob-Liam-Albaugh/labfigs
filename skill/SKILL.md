@@ -295,7 +295,8 @@ case when the counts differ; `true=` is one value per case, or a single level. `
 Shifts are in points (7 pt apart; `lf.dodge(n, 10)` for more), so the same call works on a
 categorical, a numeric and a log axis. `intervals(connect=True)` joins the dots.
 Each bar has caps; the first method on a panel is solid, the second dashed, the third dotted,
-so methods read apart in grey print too. Override with `ls="-"`, `capsize=0` or `ms=`. `trace`
+so methods read apart in grey print too. The dots are small and a shade darker than
+their bar. Override with `ls="-"`, `capsize=0`, `ms=` or `mfc=`. `trace`
 takes any `ax.plot` option (`ls="--"`, `marker="s"`).
 
 Options: `band(level=0.95, color=, alpha=)`, `paths(color=, alpha=, draws=, lw=, level=None, gradient=False | True | colour | ramp name)`,
