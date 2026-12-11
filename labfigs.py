@@ -506,7 +506,7 @@ def legend_above(target, gap=0.18, ncols=None, **kw):
     # wraps five or more entries onto two rows, so the legend stays inside the page width
     ncols = ncols or (len(unique) if len(unique) < 5 else -(-len(unique) // 2))
     if isinstance(target, Figure):
-        return target.legend(handles, unique.keys(), ncols=ncols, loc="outside upper right", **kw)
+        return target.legend(handles, unique.keys(), ncols=ncols, **{"loc": "outside upper right", **kw})
     return target.legend(
         handles, unique.keys(), ncols=ncols,
         loc="lower right", bbox_to_anchor=(1, 1 + gap), borderaxespad=0, **kw,
