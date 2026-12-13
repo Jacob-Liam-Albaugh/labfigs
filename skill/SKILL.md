@@ -275,6 +275,16 @@ for y, c in zip(curves, lf.ramp(len(curves), "heat")):  # ordered sweep, dark to
 lf.heatmap(ax, x, y, z, vmin=0, vmax=1)   # 2D field with its colourbar; z has shape (len(y), len(x))
 lf.heatmap(ax, x, y, error, center=0)     # signed field: teal below, white at 0, crimson above; ramp="vik" for another pair
 lf.heatmaps(axes, x, y, [z1, z2, z3])  # one field per axes on a shared scale with a single colourbar; center=0 for signed
+lf.correlation(ax, table, names)          # correlation matrix of the columns of table, each value written in its cell; save with trim=False
+lf.ridges(ax, groups, labels)             # one density per group, stacked and overlapping (ridgeline); overlap=0.6
+lf.violins(ax, groups, labels)            # violins with the points jittered inside and the median marked
+lf.scatter_fit(ax, x, y, jitter=0.25)     # scatter with its least-squares line and "r = ..., n = ..." in the corner
+lf.fit_line(ax, x, y)                     # just the line and its r and n, over a scatter drawn some other way
+lf.density_scatter(ax, x, y)              # scatter coloured by how crowded each point is, with a fit line
+lf.density_contours(ax, x, y, levels=9)   # filled density contours with white edges, points on top
+lf.histogram(ax, values, mark=np.median(values))  # bars coloured along x by a ramp, dashed line at mark
+lf.stream(ax, x, [y1, y2, y3])            # streamgraph: layers stacked around a wandering centre
+lf.parallel(ax, table, names, color_by=table[:, 0], label=names[0])  # parallel coordinates, one line per row
 free = lf.region(ax, corners, lf.Colour.BLUE, label="No coordination")  # polygon outline; dashed=True for a thin dashed one
 lf.contours(ax, x, y, z, levels, colors, within=free)  # thin contour lines, clipped to a region
 lf.level_key(ax, labels, colors, "Limit:")  # row of boxed level values above the panel, one colour each
@@ -475,6 +485,8 @@ only ever a half-transparent band or a thin line, which is what keeps it calm.
   are two settings, `PROFILE_COLOUR = lf.Colour.TEAL` and `CONDUCTIVITY_COLOUR = lf.Ramp.HEAT`, never a rule such
   as "heat under gradient" inside a helper. Give the legend label to one of them only.
 - Ramps are named through `lf.Ramp` in settings (`lf.Ramp.HEAT`, `lf.Ramp.VIRIDIS`), like `lf.Colour`.
+  `lf.Ramp.PASTEL` (pink, lilac, blue, mint) gives soft group colours through `lf.ramp(n, lf.Ramp.PASTEL)`;
+  `lf.Ramp.ORCHID` (white to deep pink) is the default for the density and composition charts.
 - Draw order: band, sample paths, truth.
 - The truth is always `lf.truth`, never a hand-styled `ax.plot`, `axhline` or `axvline`: a
   solid curve from `x, y`, a dashed level from one value (`vertical=True` on a density).
@@ -546,6 +558,12 @@ the helpers and `lf.show` already do steps 3, 5, 6 and 7, so the notebook only d
 | A surface whose shape is the message | `surface` |
 | A dense signal against a measurement | `ribbon(lw=0.3)` and `signal`, zoomed panel beside it |
 | Regions in a plane | `region`, `contours`, `level_key` |
+| How several measured quantities move together | `correlation` |
+| Distributions of one quantity across a few groups | `ridges` (ordered groups, e.g. weeks) or `violins` (points matter) |
+| A noisy relation between two measured quantities | `scatter_fit`; `density_scatter` or `density_contours` past a few hundred points |
+| Distribution of one quantity, read along its axis | `histogram` |
+| Shares of a total changing over time | `stream` |
+| Many rows of several scores | `parallel` |
 
 1. Data. Plot only what supports the sentence; the rest goes to the text.
 2. Range. Leave limits and ticks to `lf.show`, which frames the data. Set `xlim`, `ylim` or

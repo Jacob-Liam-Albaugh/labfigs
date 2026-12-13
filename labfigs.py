@@ -43,6 +43,7 @@ class Style(StrEnum):
 class Ramp(StrEnum):
     HEAT, SUNSET, CRIMSON, TEAL, BLUES, VIRIDIS, MAGMA = "heat", "sunset", "crimson", "teal", "blues", "viridis", "magma"
     PLASMA, CIVIDIS, ROCKET, MAKO, FLARE, CREST, YLGNBU = "plasma", "cividis", "rocket", "mako", "flare", "crest", "ylgnbu"
+    PASTEL, ORCHID = "pastel", "orchid"
 
 
 CRIMSON, TEAL = Colour.CRIMSON, Colour.TEAL
@@ -67,7 +68,9 @@ STRETCH = {
     "Blues": (1.0, 0.35), "viridis": (0.0, 0.95), "magma": (0.15, 0.85), "plasma": (0.0, 0.9), "cividis": (0.0, 0.95),
     "rocket": (0.15, 0.85), "mako": (0.15, 0.85), "flare": (1.0, 0.0), "crest": (1.0, 0.0), "YlGnBu": (1.0, 0.3),
 }
-RAMPS = {"crimson": tint(CRIMSON), "teal": tint(TEAL), "heat": (HEAT, 1.0, 0.4), "sunset": (SUNSET, 0.0, 1.0)} | {name.lower(): (plt.get_cmap(name), *ends) for name, ends in STRETCH.items()}
+PASTEL = LinearSegmentedColormap.from_list("pastel", ["#E58FB4", "#C7A8E6", "#A6C8EA", "#A3DFC0"])
+ORCHID = LinearSegmentedColormap.from_list("orchid", ["#FBEFF4", "#EBA3C4", "#D6447F", "#8E1253", "#3E0826"])
+RAMPS = {"crimson": tint(CRIMSON), "teal": tint(TEAL), "heat": (HEAT, 1.0, 0.4), "sunset": (SUNSET, 0.0, 1.0), "pastel": (PASTEL, 0.0, 1.0), "orchid": (ORCHID, 1.0, 0.1)} | {name.lower(): (plt.get_cmap(name), *ends) for name, ends in STRETCH.items()}
 TEXT_WIDTH = 6.5
 SPINE_OFFSET = 5
 NARROW = 1.4
@@ -443,6 +446,146 @@ def _robust_bandwidth(kde):
     x = kde.dataset.ravel()
     spread = min(x.std(ddof=1), np.subtract(*np.quantile(x, [0.75, 0.25])) / 1.349)
     return 0.9 * spread * x.size ** -0.2 / x.std(ddof=1)
+
+
+def colour_bar(ax, mappable, label=None, ticks=None):
+    bar = ax.figure.colorbar(mappable, ax=ax, label=label, pad=0.03, ticks=ticks)
+    bar.outline.set_visible(False)
+    return bar
+
+
+def bare(ax):
+    ax.tick_params(length=0)
+    ax.spines[:].set_color("none")
+
+
+def correlation(ax, table, names, ramp="orchid", digits=2):
+    r = np.corrcoef(np.asarray(table), rowvar=False)
+    at = np.arange(len(names))
+    mesh = heatmap(ax, at, at, r, ramp, center=0 if ramp is None else None, label="Correlation", vmin=-1, vmax=1)
+    for (i, j), value in np.ndenumerate(r):
+        ink = "white" if luma(mesh.cmap(mesh.norm(value))) < 0.5 else "0.15"
+        ax.text(j, i, f"{value:.{digits}f}", ha="center", va="center", size="xx-small", color=ink)
+    ax.set(xticks=at, xticklabels=names, yticks=at, yticklabels=names, aspect="equal")
+    ax.invert_yaxis()
+    bare(ax)
+    return mesh
+
+
+def ridges(ax, groups, labels, colors=None, overlap=0.6, alpha=0.75):
+    from scipy.stats import gaussian_kde
+    colors = ramp(len(groups), "pastel") if colors is None else colors
+    lo, hi = min(map(np.min, groups)), max(map(np.max, groups))
+    x = np.linspace(lo - 0.05 * (hi - lo), hi + 0.05 * (hi - lo), 400)
+    for row, (group, color) in enumerate(zip(groups, colors)):
+        curve = gaussian_kde(group, _robust_bandwidth)(x)
+        base, top = len(groups) - 1 - row, len(groups) - 1 - row + (1 + overlap) * curve / curve.max()
+        ax.fill_between(x, base, top, color=color, alpha=alpha, lw=0, zorder=2 * row)
+        ax.plot(x, top, color=deeper(color), lw=0.8, zorder=2 * row + 1)
+        ax.axhline(base, color=deeper(color), lw=0.5, zorder=2 * row + 1)
+    ax.set(yticks=np.arange(len(groups)), yticklabels=labels[::-1], ylim=(-0.1, len(groups) + overlap))
+    ax.tick_params(axis="y", length=0)
+    ax.spines["left"].set_color("none")
+
+
+def violins(ax, groups, labels, colors=None, points=True, seed=0):
+    colors = ramp(len(groups), "pastel") if colors is None else colors
+    at = np.arange(len(groups))
+    bodies = ax.violinplot(groups, at, widths=0.8, showextrema=False)["bodies"]
+    jitter = np.random.default_rng(seed)
+    for spot, group, body, color in zip(at, groups, bodies, colors):
+        body.set(facecolor=color, edgecolor=deeper(color), alpha=0.8, lw=0.8)
+        if points:
+            ax.scatter(spot + jitter.uniform(-0.12, 0.12, len(group)), group, s=2, color=deeper(color, 0.2), lw=0, zorder=3)
+        ax.plot([spot - 0.18, spot + 0.18], [np.median(group)] * 2, color=deeper(color, 0.25), lw=1.2, zorder=4)
+    ax.set(xticks=at, xticklabels=labels)
+    return bodies
+
+
+def fit_line(ax, x, y, color=TRUE, stats=True, **kw):
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    slope, intercept = np.polyfit(x, y, 1)
+    ends = np.array([x.min(), x.max()])
+    line = ax.plot(ends, intercept + slope * ends, color=color, lw=1.2, zorder=4, **kw)[0]
+    if stats:
+        ax.text(0.98, 0.98, f"r = {np.corrcoef(x, y)[0, 1]:.2f}, n = {len(x)}", transform=ax.transAxes,
+                ha="right", va="top", size="x-small", color="0.35")
+    return line
+
+
+def scatter_fit(ax, x, y, color=CRIMSON, jitter=0.0, seed=0, **kw):
+    x = np.asarray(x, float) + np.random.default_rng(seed).uniform(-jitter, jitter, len(x))
+    dots = ax.scatter(x, y, s=9, color=color, alpha=0.75, lw=0, zorder=3, **kw)
+    fit_line(ax, x, y, color=deeper(color, 0.2))
+    return dots
+
+
+def density_scatter(ax, x, y, ramp="orchid", fit=True, label="Density"):
+    from scipy.stats import gaussian_kde
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    crowd = gaussian_kde(np.vstack([x, y]))(np.vstack([x, y]))
+    order = np.argsort(crowd)
+    dots = ax.scatter(x[order], y[order], c=crowd[order], cmap=low_to_high(ramp), s=6, lw=0, zorder=3)
+    colour_bar(ax, dots, label, ticks=[])
+    if fit:
+        fit_line(ax, x, y, stats=False)
+    return dots
+
+
+def density_contours(ax, x, y, ramp="orchid", levels=10, points=True, label="Density"):
+    from scipy.stats import gaussian_kde
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    pad = 0.15 * np.array([np.ptp(x), np.ptp(y)])
+    gx, gy = np.meshgrid(np.linspace(x.min() - pad[0], x.max() + pad[0], 120), np.linspace(y.min() - pad[1], y.max() + pad[1], 120))
+    z = gaussian_kde(np.vstack([x, y]))(np.vstack([gx.ravel(), gy.ravel()])).reshape(gx.shape)
+    steps = np.linspace(z.max() / levels, z.max(), levels)
+    filled = ax.contourf(gx, gy, z, levels=steps, cmap=low_to_high(ramp), zorder=1)
+    ax.contour(gx, gy, z, levels=steps, colors="white", linewidths=0.4, zorder=2)
+    if points:
+        ax.scatter(x, y, s=1.5, color="0.35", lw=0, zorder=3)
+    colour_bar(ax, filled, label, ticks=[])
+    return filled
+
+
+def histogram(ax, values, bins=30, ramp="orchid", mark=None, **kw):
+    counts, edges, bars = ax.hist(values, bins=bins, lw=0, **kw)
+    cmap = low_to_high(ramp)
+    centres = (edges[:-1] + edges[1:]) / 2
+    for bar, centre in zip(bars, Normalize(edges[0], edges[-1])(centres)):
+        bar.set_facecolor(cmap(0.15 + 0.85 * centre))
+    if mark is not None:
+        ax.axvline(mark, color=TRUE, ls="--", lw=0.8, zorder=3)
+    return bars
+
+
+def stream(ax, x, ys, labels=None, colors=None):
+    colors = ramp(len(ys), "orchid") if colors is None else colors
+    layers = ax.stackplot(x, ys, labels=labels or (), colors=colors, baseline="wiggle", edgecolor="white", lw=0.4)
+    ax.set_yticks([])
+    ax.spines["left"].set_color("none")
+    return layers
+
+
+def parallel(ax, table, names, color_by=None, ramp="orchid", label=None, alpha=0.35):
+    table = np.asarray(table, float)
+    low, high = table.min(0), table.max(0)
+    scaled = (table - low) / np.where(high > low, high - low, 1)
+    at = np.arange(len(names))
+    lines = LineCollection([np.column_stack([at, row]) for row in scaled], lw=0.5, alpha=alpha, zorder=2)
+    if color_by is None:
+        lines.set_color(REFERENCE)
+    else:
+        lines.set(array=np.asarray(color_by, float), cmap=low_to_high(ramp))
+        colour_bar(ax, lines, label).solids.set_alpha(1)
+    ax.add_collection(lines)
+    for spot, lo, hi in zip(at, low, high):
+        ax.plot([spot, spot], [0, 1], color=Colour.PURPLE, lw=1.0, zorder=3)
+        ax.text(spot, -0.04, f"{lo:.3g}", ha="center", va="top", size="xx-small", color="0.35")
+        ax.text(spot, 1.04, f"{hi:.3g}", ha="center", va="bottom", size="xx-small", color="0.35")
+    ax.set(xticks=at, xticklabels=names, xlim=(-0.2, len(names) - 0.8), ylim=(-0.12, 1.12), yticks=[])
+    ax.xaxis.set_ticks_position("top")
+    bare(ax)
+    return lines
 
 
 def shade(ax):
