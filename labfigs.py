@@ -826,9 +826,96 @@ def animate(fig, draw, frames, fps=10, trim=True):
     return film
 
 
+WEB_FONT = "CMU Serif, Latin Modern Roman, Times New Roman, serif"
+INK = "#262626"
+PIXELS_PER_POINT = 96 / 72
+
+
+def hexes(colours):
+    return [to_hex(colour) for colour in colours]
+
+
+def ramp_hexes(name, n=9):
+    return hexes(low_to_high(name)(np.linspace(0, 1, n)))
+
+
+def web_size(width=TEXT_WIDTH, aspect=0.62, font_size=10):
+    return round(width * 96), round(width * 96 * aspect), round(font_size * PIXELS_PER_POINT)
+
+
+def plotnine_theme(width=TEXT_WIDTH, aspect=0.62, font_size=10):
+    import plotnine as p9
+    line = p9.element_line(color=INK, size=0.6)
+    theme = p9.theme_classic(base_size=font_size, base_family="serif") + p9.theme(
+        figure_size=(width, width * aspect), axis_line=line, axis_ticks=line, text=p9.element_text(color=INK),
+        legend_position="top", legend_title=p9.element_blank(), strip_background=p9.element_blank(),
+        panel_grid=p9.element_blank(), dpi=FILM_DPI)
+    p9.theme_set(theme)
+    return theme
+
+
+def plotnine_colours(ramp=None, fill=False):
+    import plotnine as p9
+    if ramp is None:
+        return (p9.scale_fill_manual if fill else p9.scale_colour_manual)(values=hexes(CYCLE))
+    return (p9.scale_fill_gradientn if fill else p9.scale_colour_gradientn)(colors=ramp_hexes(ramp))
+
+
+def altair_theme(width=TEXT_WIDTH, aspect=0.62, font_size=10, ramp="orchid"):
+    import altair as alt
+    across, down, size = web_size(width, aspect, font_size)
+    text = {"labelFont": WEB_FONT, "titleFont": WEB_FONT, "labelFontSize": size, "titleFontSize": size, "titleFontWeight": "normal", "labelColor": INK, "titleColor": INK}
+    config = {"config": {
+        "font": WEB_FONT, "background": "white", "view": {"stroke": None, "continuousWidth": across, "continuousHeight": down},
+        "axis": {**text, "grid": False, "domainColor": INK, "tickColor": INK, "domainWidth": 0.8, "tickWidth": 0.8, "tickSize": 5, "labelPadding": 3, "offset": 6, "tickCount": 6},
+        "legend": {**text, "orient": "top", "title": None},
+        "header": {**text},
+        "range": {"category": hexes(CYCLE), "ramp": ramp_hexes(ramp), "heatmap": ramp_hexes(ramp), "diverging": hexes([TEAL, "white", CRIMSON])},
+        "mark": {"color": to_hex(CRIMSON)},
+    }}
+    alt.themes.register("labfigs", lambda: config)
+    alt.themes.enable("labfigs")
+    return config
+
+
+def plotly_theme(width=TEXT_WIDTH, aspect=0.62, font_size=10, ramp="orchid"):
+    import plotly.graph_objects as go
+    import plotly.io as pio
+    across, down, size = web_size(width, aspect, font_size)
+    axis = {"showgrid": False, "zeroline": False, "showline": True, "linecolor": INK, "linewidth": 0.8,
+            "ticks": "outside", "tickcolor": INK, "tickwidth": 0.8, "ticklen": 5, "title": {"standoff": 8}}
+    scale = [[stop, colour] for stop, colour in zip(np.linspace(0, 1, 9), ramp_hexes(ramp))]
+    pio.templates["labfigs"] = go.layout.Template(layout={
+        "font": {"family": WEB_FONT, "size": size, "color": INK}, "colorway": hexes(CYCLE),
+        "colorscale": {"sequential": scale, "diverging": [[0, to_hex(TEAL)], [0.5, "#ffffff"], [1, to_hex(CRIMSON)]]},
+        "paper_bgcolor": "white", "plot_bgcolor": "white", "xaxis": axis, "yaxis": axis,
+        "legend": {"orientation": "h", "yanchor": "bottom", "y": 1.02, "xanchor": "right", "x": 1, "title": {"text": ""}},
+        "width": across, "height": down, "margin": {"l": 60, "r": 20, "t": 40, "b": 50},
+    })
+    pio.templates.default = "labfigs"
+    pio.renderers.default = "notebook_connected"
+    return pio.templates["labfigs"]
+
+
+def is_matplotlib(fig):
+    return isinstance(fig, (Figure, Animation))
+
+
+def save_chart(chart, written):
+    for file in written:
+        if hasattr(chart, "write_image"):
+            chart.write_html(file) if file.suffix == ".html" else chart.write_image(file)
+        elif type(chart).__module__.startswith("plotnine"):
+            chart.save(file, verbose=False)
+        else:
+            chart.save(file)
+
+
 def show(fig, trim=True, dpi=FILM_DPI):
     """Frames the data, trims the spines, checks the layout, and puts the figure under the cell."""
     from IPython.display import HTML, display
+    if not is_matplotlib(fig):
+        return display(fig)
     if isinstance(fig, Animation):
         if FFMpegWriter.isAvailable():
             with tempfile.TemporaryDirectory() as folder:
@@ -846,9 +933,13 @@ def show(fig, trim=True, dpi=FILM_DPI):
 
 def save(fig, path, trim=True, formats=None, dpi=FILM_DPI):
     """Writes the figure once per format: "svg", "pdf", "png" or any other type matplotlib knows."""
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    if not is_matplotlib(fig):
+        written = [Path(path).with_suffix(f".{ext}") for ext in formats or ("svg",)]
+        save_chart(fig, written)
+        return print("Saved", ", ".join(map(str, written)))
     film, fig = (fig, fig.figure) if isinstance(fig, Animation) else (None, fig)
     finish(fig, trim, Path(path).name)
-    Path(path).parent.mkdir(parents=True, exist_ok=True)
     written = [Path(path).with_suffix(f".{ext}") for ext in formats or (("gif",) if film else ("svg",))]
     for file in written:
         if film and file.suffix[1:] in MOVING:

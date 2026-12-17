@@ -285,6 +285,10 @@ lf.density_contours(ax, x, y, levels=9)   # filled density contours with white e
 lf.histogram(ax, values, mark=np.median(values))  # bars coloured along x by a ramp, dashed line at mark
 lf.stream(ax, x, [y1, y2, y3])            # streamgraph: layers stacked around a wandering centre
 lf.parallel(ax, table, names, color_by=table[:, 0], label=names[0])  # parallel coordinates, one line per row
+lf.plotnine_theme()                       # house look as plotnine's default theme; add lf.plotnine_colours() to a ggplot for the series colours
+lf.altair_theme()                         # house look as Altair's default theme, ramp=lf.Ramp.ORCHID for colour scales
+lf.plotly_theme()                         # house look as Plotly's default template; notebooks load plotly.js from its CDN
+lf.show(chart); lf.save(chart, NAME, formats=("svg", "html"))  # a ggplot, Altair chart or Plotly figure; "html" keeps Altair and Plotly interactive
 free = lf.region(ax, corners, lf.Colour.BLUE, label="No coordination")  # polygon outline; dashed=True for a thin dashed one
 lf.contours(ax, x, y, z, levels, colors, within=free)  # thin contour lines, clipped to a region
 lf.level_key(ax, labels, colors, "Limit:")  # row of boxed level values above the panel, one colour each
@@ -350,6 +354,15 @@ Looks, all set in the one `lf.use` call: `use(font="mono")` sets every label in 
 (Churkin's look; LaTeX is off, so write plain-text labels), `use(dark=True)` gives a dark
 teal page with a soft glow and light ink (slides and posters, not papers),
 `use(series="tol_muted")` swaps the colour cycle for a named series scheme.
+
+## Other plotting libraries
+
+matplotlib through `lf.` is the default. Use plotnine, Altair or Plotly only when the user asks for one,
+or when the figure must stay interactive in a browser (hover, zoom: Altair or Plotly saved as `"html"`).
+Call the library's theme in the Setup cell right after `lf.use()`, make categorical columns
+`pd.Categorical` in the order the series should take colours, and finish with `lf.show` and `lf.save`
+as for any figure. SVG needs `vl-convert-python` for Altair and `kaleido==0.2.1` for Plotly.
+`examples/themes.ipynb` draws one figure in each.
 
 ## Colours
 
