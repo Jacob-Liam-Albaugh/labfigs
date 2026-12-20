@@ -465,7 +465,7 @@ def correlation(ax, table, names, ramp="orchid", digits=2):
     mesh = heatmap(ax, at, at, r, ramp, center=0 if ramp is None else None, label="Correlation", vmin=-1, vmax=1)
     for (i, j), value in np.ndenumerate(r):
         ink = "white" if luma(mesh.cmap(mesh.norm(value))) < 0.5 else "0.15"
-        ax.text(j, i, f"{value:.{digits}f}", ha="center", va="center", size="xx-small", color=ink)
+        ax.text(j, i, f"{value:.{digits}f}", ha="center", va="center", size="small", color=ink)
     ax.set(xticks=at, xticklabels=names, yticks=at, yticklabels=names, aspect="equal")
     ax.invert_yaxis()
     bare(ax)
@@ -509,7 +509,7 @@ def fit_line(ax, x, y, color=TRUE, stats=True, **kw):
     line = ax.plot(ends, intercept + slope * ends, color=color, lw=1.2, zorder=4, **kw)[0]
     if stats:
         ax.text(0.98, 0.98, f"r = {np.corrcoef(x, y)[0, 1]:.2f}, n = {len(x)}", transform=ax.transAxes,
-                ha="right", va="top", size="x-small", color="0.35")
+                ha="right", va="top", size="small", color="0.35")
     return line
 
 
@@ -580,8 +580,8 @@ def parallel(ax, table, names, color_by=None, ramp="orchid", label=None, alpha=0
     ax.add_collection(lines)
     for spot, lo, hi in zip(at, low, high):
         ax.plot([spot, spot], [0, 1], color=Colour.PURPLE, lw=1.0, zorder=3)
-        ax.text(spot, -0.04, f"{lo:.3g}", ha="center", va="top", size="xx-small", color="0.35")
-        ax.text(spot, 1.04, f"{hi:.3g}", ha="center", va="bottom", size="xx-small", color="0.35")
+        ax.text(spot, -0.04, f"{lo:.3g}", ha="center", va="top", size="small", color="0.35")
+        ax.text(spot, 1.04, f"{hi:.3g}", ha="center", va="bottom", size="small", color="0.35")
     ax.set(xticks=at, xticklabels=names, xlim=(-0.2, len(names) - 0.8), ylim=(-0.12, 1.12), yticks=[])
     ax.xaxis.set_ticks_position("top")
     bare(ax)
@@ -607,7 +607,7 @@ def level_key(ax, labels, colors, title=None):
     for i, (label, color) in enumerate(zip(labels, colors)):
         ax.annotate(
             label, ((i + 0.5) / len(labels), 1), xycoords="axes fraction", xytext=(0, 8), textcoords="offset points",
-            ha="center", size="xx-small", bbox={"boxstyle": "round,pad=0.12", "fc": "none", "ec": color, "lw": 0.8})
+            ha="center", size="small", bbox={"boxstyle": "round,pad=0.12", "fc": "none", "ec": color, "lw": 0.8})
     if title:
         ax.annotate(title, (1, 1), xycoords="axes fraction", xytext=(0, 20), textcoords="offset points", ha="right")
 
@@ -745,7 +745,19 @@ def fit(fig):
         fig.set_figheight(height + short * panels[0].get_gridspec().nrows)
 
 
+SMALLEST_TEXT = 7
+
+
+def tiny_text(fig):
+    return sorted((text.get_fontsize(), text.get_text()) for text in fig.findobj(Text)
+                  if text.get_visible() and text.get_text().strip() and text.get_fontsize() < SMALLEST_TEXT)
+
+
 def check(fig, name):
+    tiny = tiny_text(fig)
+    if tiny:
+        warnings.warn(f"{name}: {len(tiny)} labels are under {SMALLEST_TEXT} pt, smallest {tiny[0][1]!r} at {tiny[0][0]:.1f} pt "
+                      "(checklist 3): text should be near caption size, never much smaller", stacklevel=4)
     pairs = overlaps(fig)
     if pairs:
         warnings.warn(f"{name}: {len(pairs)} pairs of labels overlap, first {pairs[0][0]!r} and {pairs[0][1]!r} "

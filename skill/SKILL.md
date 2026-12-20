@@ -80,7 +80,11 @@ Cells, in this order. Every notebook in `examples/` follows it: copy the nearest
    allowed values. The draw cell is the settings in capitals, a blank line, the drawing,
    and `lf.show(fig)` as its last line: it shows the finished figure and writes nothing.
    The save cell is one line, `lf.save(fig, NAME, formats=FORMATS)`, and prints the files
-   it wrote. Never put the save in the draw cell.
+   it wrote. Never put the save in the draw cell. Under the save cell goes a markdown cell
+   `**Caption:**` with a drafted caption for the paper: the claim the figure makes in its
+   first sentence, then what each panel, colour, line style and band shows (with the
+   interval level and the number of draws or runs), and what the reader should notice.
+   A reader should get the result from the figure and its caption alone, without the text.
 5. `## Checks` (markdown, then code), only when there is something real to assert. Its
    markdown says what a failure means and ends with "Nothing to tweak."
 
@@ -234,6 +238,11 @@ lf.show(fig)
 
 # %%
 lf.save(fig, NAME, formats=FORMATS)
+
+# %% [markdown]
+# **Caption:** The posterior recovers the temperature profile within its 95% band everywhere
+# except near the heated wall. Crimson band: 95% interval of 500 posterior draws, with their
+# median as the line; black: the true profile.
 ```
 
 ## API
@@ -582,6 +591,9 @@ the helpers and `lf.show` already do steps 3, 5, 6 and 7, so the notebook only d
 2. Range. Leave limits and ticks to `lf.show`, which frames the data. Set `xlim`, `ylim` or
    ticks only to cut to the part that matters or for a natural range.
 3. Font. Never touched in a notebook. Set `width=` to the printed width so nothing is rescaled.
+   Every label, tick, legend entry and note sits near the caption's size, never much smaller:
+   `lf.show` warns about any text under 7 pt. Pass `size="small"` at the least, never
+   `"x-small"` or a number below 7.
 4. Grid and aspect. `lf.grid` when values are read off; `aspect="equal"` when both axes
    share a unit; otherwise trimmed spines and no grid. Each panel's data area is `aspect`
    times as tall as it is wide, whatever the legend and labels take; the default keeps
